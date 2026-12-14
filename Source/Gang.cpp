@@ -4,6 +4,7 @@
 #include "error.hpp"
 #include "map_0x370.hpp"
 #include "TextTable.hpp"
+#include "rng.hpp"
 #include <string.h>
 
 DEFINE_GLOBAL(GangPool*, gGangPool_CA8, 0x67E274);
@@ -98,10 +99,11 @@ bool Gang::IsHostileToGang(u8 gang_idx) const
     return mHostileToGang[gang_idx];
 }
 
-MATCH_FUNC(0x4BEE30)
+//MATCH_FUNC(0x4BEE30)
 void Gang::SetRespect(u8 player_idx, char_type respect)
 {
     mRespect[player_idx] = respect;
+    mHasHighRespect = (mRespect[player_idx] >= 80);
 }
 
 MATCH_FUNC(0x4BEE50)
@@ -173,7 +175,7 @@ void Gang::SetGangKillReaction(u8 gang_idx, char_type kill_reaction_value)
 }
 
 // https://decomp.me/scratch/lPPny
-MATCH_FUNC(0x4BEF70)
+//MATCH_FUNC(0x4BEF70)
 void Gang::ApplyKillRespectChange(u8 player_idx, u8 respect)
 {
     Gang::DecrementRespect(player_idx, respect * mKillRespectChange);
@@ -194,6 +196,7 @@ void Gang::ApplyKillRespectChange(u8 player_idx, u8 respect)
             {
                 pGang->mRespect[player_idx] += change;
             }
+            pGang->mHasHighRespect = (pGang->mRespect[player_idx] >= 80);
         }
     }
 }
@@ -237,26 +240,24 @@ void Gang::SetName(const char_type* pName, u8 nameLen)
     mName[nameLen] = 0; // NULL terminate the string
 }
 
-MATCH_FUNC(0x4BF0C0);
+//MATCH_FUNC(0x4BF0C0);
 s32 Gang::GetCurrentWeapon() const
 {
     if (bStartNetworkGame || mAlwaysBasicWeapon)
     {
         return mBasicWeapon;
     }
-
-    if (mRespect[0] == -100)
+    else if (mRespect[0] <= -100 || mRespect[0] >= 100)
     {
-        return mHateWeapon;
+        return (gRng.get_int(4) == 0) ? mHateWeapon : mAngryWeapon;
     }
-
-    if (mRespect[0] > -60)
+    else if ((mRespect[0] >= 60 && mRespect[0] <= 99) || (mRespect[0] >= -99 && mRespect[0] <= -60))
     {
-        return mBasicWeapon;
+        return mAngryWeapon;
     }
     else
     {
-        return mAngryWeapon;
+        return mBasicWeapon;
     }
 }
 
